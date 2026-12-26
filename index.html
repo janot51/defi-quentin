@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le défi de Quentin</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--r:#e2331d;--d:#a81f10;--k:#1b1a1e;--y:#ffd03a;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--r);color:var(--k);font:500 17px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--k);outline-offset:3px}[hidden]{display:none!important}
+.in{width:100%;max-width:860px;margin:auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{color:var(--w);text-align:center;padding:22px 0 8px}
+h1{font-size:clamp(34px,7vw,52px)}header p{margin-top:6px}
+#sc{display:block;width:100%;height:auto;max-height:48vh;overflow:visible}
+#stage{background:linear-gradient(var(--r) 88%,var(--d) 88%)}
+</style>
+<header><div class="in"><h1>Quentin, charge la barre !</h1><p>Une bonne réponse, une paire de poêles en plus. À trois, le chef soulève tout et libère ton cadeau.</p></div></header>
+<div id="stage"><svg id="sc" viewBox="0 0 900 520" role="img" aria-label="Un chef cuisinier avec une barre d'haltérophilie chargée de poêles"></svg></div>
+<style>
+#pan{flex:1;background:var(--w);padding:26px 0 40px}
+#pan.win{background:var(--y)}
+h2{font-size:clamp(25px,4.6vw,36px);margin:4px 0 18px;outline:0}
+#ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ans button{min-height:60px;padding:12px 18px;text-align:left;background:var(--y);border:0;border-radius:14px;font-weight:700;line-height:1.3}
+#ans button:enabled:hover{background:#ffdf75}
+#ans .no{background:#e9e6e4;text-decoration:line-through;color:#5d5859}
+#ans .ok,#ans .ok:hover{background:var(--k);color:var(--y)}
+#msg{margin-top:16px;min-height:3em}
+.go{margin-top:6px;min-height:52px;padding:0 28px;border:0;border-radius:14px;background:var(--r);color:#fff;font-weight:700;font-size:18px}
+#win h2{font-size:clamp(36px,8vw,60px)}
+#win ol{margin:18px 0 22px;padding-left:22px}#win li{margin:6px 0}#win .k{background:var(--k)}
+@media(max-width:560px){#ans{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="pan"><div class="in">
+  <section id="quiz"><p id="n"></p><h2 id="q" tabindex="-1"></h2><div id="ans"></div><p id="msg" aria-live="polite"></p><button class="go" id="next" hidden></button></section>
+  <section id="win" hidden><h2 id="wt" tabindex="-1">Ton abonnement Basic-Fit est offert !</h2>
+    <p>Validé en cuisine, validé à la barre. Tes pecs en fer ne rouilleront pas cette année.</p>
+    <ol><li>Garde ton bon cadeau papier.</li><li>Choisis la salle Basic-Fit la plus pratique pour toi.</li><li>On fait l'inscription ensemble, avec un de tes parents.</li></ol>
+    <button class="go k" id="again">Resoulever la barre</button></section>
+</div></main>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const QS=[
+ {q:"Ton steak prend une croûte brune et un goût incroyable dans la poêle bien chaude. Merci qui ?",ok:1,
+  a:["La caramélisation","La réaction de Maillard","La gélatinisation","L'émulsion"],
+  r:["Presque ! Elle ne concerne que les sucres. Ici, il y a aussi des protéines.","Oui chef ! Protéines + sucres + forte chaleur : c'est Maillard qui régale.","Ça, c'est l'amidon qui épaissit une sauce. Cherche côté viande.","Ça, c'est la mayo. Cherche côté cuisson."]},
+ {q:"Béchamel + jaunes d'œufs + gruyère râpé : quelle sauce viens-tu de réaliser ?",ok:2,
+  a:["Sauce Soubise","Sauce Nantua","Sauce Mornay","Sauce Aurore"],
+  r:["La Soubise, c'est aux oignons. Goûte encore.","La Nantua, c'est au beurre d'écrevisses. Goûte encore.","Oui chef ! La Mornay, prête à gratiner.","L'Aurore, c'est à la tomate. Goûte encore."]},
+ {q:"Quentin a les pecs en fer, c'est lui qui le dit. Quel est le vrai danger ?",ok:3,
+  a:["Rester collé à la porte du frigo","Sonner au portique de l'aéroport","Attacher au fond de la poêle","Rouiller s'il arrête l'entraînement"],
+  r:["Avec tous les magnets, en plus. Mais il y a pire.","« Monsieur, videz vos pecs, s'il vous plaît. » Il y a pire.","Une noisette de beurre et ça se décolle. Il y a pire.","Exactement. Et contre la rouille, on a prévu quelque chose…"]}];
+// ---- scène
+const food=[
+ '<path d="M-34-8c4-26 34-34 52-18s20 40 0 46-24-4-36 2-20-14-16-30z" fill="#7a3420"/><path d="M-26-6c4-18 26-26 40-14s14 28 0 32-18-4-28 0-14-8-12-18z" fill="#a44e30"/><path d="M-16-14l24 22M-4-22l22 20M-22 0l16 14" stroke="#5d2413" stroke-width="5" stroke-linecap="round"/>',
+ '<circle r="42" fill="#f6b93b"/><path d="M-36-10q18-14 34 0t36-2M-36 12q18-14 34 0t36-2" stroke="#fde3a0" stroke-width="6" fill="none"/><circle cx="-14" cy="-22" r="7" fill="#b8651b"/><circle cx="18" cy="2" r="8" fill="#b8651b"/><circle cx="-8" cy="26" r="6" fill="#b8651b"/>',
+ '<path d="M-38 2c-4-24 18-38 38-32s40 8 36 32-16 32-36 32-34-10-38-32z" fill="#fff"/><circle cx="-14" cy="0" r="13" fill="#ffb21c"/><circle cx="16" cy="2" r="13" fill="#ffb21c"/><circle cx="-18" cy="-4" r="4" fill="#ffe08a"/><circle cx="12" cy="-2" r="4" fill="#ffe08a"/>'];
+const poele=(x,y,i,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="50" width="18" height="78" rx="9" fill="#2b2a30"/><circle cy="116" r="4" fill="#e2331d"/><circle r="58" fill="#1b1a1e"/><circle r="50" fill="#3a3940"/><circle r="47" fill="#2b2a30"/>${food[i]}</g>`;
+let n=0,by=330,pop=1,eff=0,conf=[];
+function draw(){
+  const sag=n*11*(1-eff*.2),Y=d=>by+sag*(d/400)**2,arm=k=>{const sx=450+k*82,sy=348,hx=450+k*128,hy=Y(128),vx=hx-sx,vy=hy-sy,D=Math.hypot(vx,vy),L=150,h=Math.sqrt(Math.max(0,L*L-D*D/4)),ex=(sx+hx)/2-k*vy/D*h,ey=(sy+hy)/2+k*vx/D*h;
+    return`<path d="M${sx} ${sy}L${ex} ${ey}L${hx} ${hy}" fill="none" stroke="#dcd7d3" stroke-width="50" stroke-linejoin="round" stroke-linecap="round"/><path d="M${sx} ${sy}L${ex} ${ey}L${hx} ${hy}" fill="none" stroke="#fff" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/>`};
+  const fist=k=>`<rect x="${450+k*128-21}" y="${Y(128)-23}" width="42" height="46" rx="15" fill="#f2b48c"/><path d="M${450+k*128-9} ${Y(128)-14}v28M${450+k*128+4} ${Y(128)-14}v28" stroke="#cf8a62" stroke-width="3"/>`;
+  let p='';for(let i=n-1;i>=0;i--){const d=205+i*92,s=i===n-1?pop:1;for(const k of[-1,1])p+=poele(450+k*d,Y(d),i,s)}
+  const m=eff>.9?'<path d="M428 250q22 26 44 0z" fill="#7a1a10"/>':n>1||eff?'<rect x="430" y="248" width="40" height="15" rx="6" fill="#fff" stroke="#7a1a10" stroke-width="4"/><path d="M443 248v15M457 248v15" stroke="#7a1a10" stroke-width="3"/>':'<path d="M432 252q18 14 36 0" fill="none" stroke="#7a1a10" stroke-width="5" stroke-linecap="round"/>';
+  const eye=n>1&&eff<.9?'<path d="M420 214l16 8-16 8M480 214l-16 8 16 8" fill="none" stroke="#1b1a1e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>':'<circle cx="430" cy="221" r="6"/><circle cx="470" cy="221" r="6"/>';
+  const drops=n>1&&eff<.9?'<path d="M382 190q-12 18 0 22 12-4 0-22zM520 176q-12 18 0 22 12-4 0-22z" fill="#bfe9ff"/>':'';
+  $('sc').innerHTML=`
+  <path d="M356 540V372q0-54 54-54h80q54 0 54 54v168z" fill="#fff"/>
+  <path d="M500 318q44 4 44 54v168h-34z" fill="#dcd7d3"/>
+  ${arm(-1)}${arm(1)}
+  <path d="M374 366q0-22 22-22h48v74q-26 22-54 6-16-10-16-58z" fill="#8f979f"/><path d="M526 366q0-22-22-22h-48v74q26 22 54 6 16-10 16-58z" fill="#747c85"/>
+  <path d="M386 368q0-12 12-12h30" stroke="#dfe5ea" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M470 356h26" stroke="#c3cad1" stroke-width="6" stroke-linecap="round"/>
+  ${[[388,404],[434,404],[466,404],[512,404]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="5" fill="#3f464d"/>`).join('')}
+  <path d="M410 312h80l-40 34z" fill="#ffd03a"/>
+  <rect x="424" y="270" width="52" height="50" fill="#dd9a72"/>
+  <rect x="396" y="170" width="108" height="118" rx="48" fill="#f2b48c"/><circle cx="410" cy="244" r="11" fill="#ee8a6a"/><circle cx="490" cy="244" r="11" fill="#ee8a6a"/>
+  <path d="M414 ${eff||n>1?203:206}l26 ${eff||n>1?6:-2}M486 ${eff||n>1?203:206}l-26 ${eff||n>1?6:-2}" stroke="#4a2415" stroke-width="7" stroke-linecap="round"/>${eye}<path d="M450 224q9 12-2 14" fill="none" stroke="#cf8a62" stroke-width="4" stroke-linecap="round"/>${m}
+  <path d="M398 190v-44q-36-10-26-42t44-22q12-24 36-22t34 24q36-6 42 24t-26 40v42z" fill="#fff"/><path d="M398 190v-22h104v22z" fill="#dcd7d3"/><path d="M430 156v-28M452 156v-34M474 156v-28" stroke="#dcd7d3" stroke-width="5" stroke-linecap="round"/>${drops}
+  <path d="M20 ${Y(430)}Q450 ${2*by-Y(430)} 880 ${Y(430)}" fill="none" stroke="#4a4950" stroke-width="15" stroke-linecap="round"/><path d="M24 ${Y(430)-3}Q450 ${2*by-Y(430)-3} 876 ${Y(430)-3}" fill="none" stroke="#b9bcc4" stroke-width="4" stroke-linecap="round"/>
+  ${p}${fist(-1)}${fist(1)}
+  ${conf.map(c=>`<rect x="${c.x}" y="${c.y}" width="14" height="9" fill="${c.c}" transform="rotate(${c.a} ${c.x} ${c.y})"/>`).join('')}`;
+}
+const anim=(ms,f)=>new Promise(r=>{if(calm){f(1);draw();return r()}const t0=performance.now(),go=t=>{const u=Math.min(1,Math.max(0,(t-t0)/ms));f(u);draw();u<1?requestAnimationFrame(go):r()};requestAnimationFrame(go)});
+// ---- quiz
+let i=0;
+function ask(focus){const Q=QS[i];$('n').textContent=`Question ${i+1} sur 3`;$('q').textContent=Q.q;$('msg').textContent='';$('next').hidden=true;
+  $('ans').innerHTML=Q.a.map((a,j)=>`<button id="a${j}">${a}</button>`).join('');
+  Q.a.forEach((_,j)=>$('a'+j).onclick=()=>pick(j));if(focus)scrollTo(0,0);if(focus)$('q').focus({preventScroll:true})}
+function pick(j){const Q=QS[i],b=$('a'+j);$('msg').textContent=Q.r[j];
+  if(j!==Q.ok){b.className='no';b.disabled=true;$('msg').scrollIntoView({block:'nearest'});anim(400,u=>by=330+Math.sin(u*18)*7*(1-u));return}
+  b.className='ok';Q.a.forEach((_,k)=>$('a'+k).disabled=true);n=i+1;
+  anim(500,u=>{pop=u<1?1+Math.sin(u*Math.PI)*.35:1;by=330+Math.sin(u*Math.PI)*16});
+  $('next').textContent=i<2?'Question suivante':'Soulever la barre !';$('next').hidden=false;$('next').focus({preventScroll:true});$('next').scrollIntoView({block:'nearest'})}
+async function lift(){
+  scrollTo({top:0,behavior:calm?'auto':'smooth'});conf=[];eff=.1;
+  await anim(900,u=>by=330+18*Math.sin(u*Math.PI*.5)+Math.sin(u*50)*2);
+  await anim(1100,u=>{const e=1-(1-u)**3;by=348-282*e+Math.sin(u*40)*3*(1-u);eff=u});
+  $('quiz').hidden=true;$('win').hidden=false;$('pan').className='win';$('wt').focus({preventScroll:true});
+  if(calm)return;
+  const P=Array.from({length:70},()=>({x:Math.random()*900,y:-20-Math.random()*380,a:Math.random()*360,v:3+Math.random()*3,c:['#ffd03a','#fff','#1b1a1e'][Math.random()*3|0]}));
+  conf=P;await anim(3600,()=>P.forEach(p=>{p.y+=p.v;p.a+=5}));conf=[];draw()}
+$('next').onclick=()=>{if(i<2){i++;ask(true)}else{$('next').disabled=true;lift()}};
+let busy=false;$('again').onclick=async()=>{if(busy)return;busy=true;await lift();busy=false};
+ask();draw();
+}
+</script>
+</body>
+</html>
